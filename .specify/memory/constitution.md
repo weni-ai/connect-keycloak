@@ -1,67 +1,99 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 2.0.0 → 2.1.0
-Bump rationale: MINOR. Re-sync with the root base constitution, which now
-accepts engineering specs born without a product spec. Principle XI gains a
-second, equally valid origin path and Principle XII is scoped to derived
-specs. Every spec valid under 2.0.0 stays valid, so no principle is removed
-or redefined incompatibly. The frontend base is unchanged since the last sync.
+Version change: 2.1.0 → 2.2.0
+Bump rationale: MINOR. Re-sync with release 1.2.0 of both bases. The root
+base adds four principles (Code Clarity and Language, Proportional Design,
+Contained Changes, Verification Integrity) and forbids silently swallowed
+errors; the frontend base adds Client Trust Boundary, hardens async,
+testing, and performance rules, and moves its Defensive Programming and
+Maintainability sections into the root Proportional Design principle. New
+principles are appended (XXIV–XXVI) so existing principle numbers stay
+stable. No principle is removed or redefined incompatibly: the two removed
+Quality Standards sections are folded into XXIV with their project-specific
+rules preserved.
 
 Modified principles:
-- XI. Specification Traceability: adds the "Origin Without Product Spec"
-  path and its exact opening format; the inheritance format is now required
-  only for specs derived from a product spec; a product spec that exists but
-  cannot be pinned is a blocker, not an absence (root base)
-- XII. No Silent Divergence: applies only to specs derived from a product
-  spec (root base)
+- VI. Bounded Scope: absorbs root Contained Changes (refactors, renames,
+  reformatting, and behavior adjustments outside the stated context are
+  their own change; scope is distinct from commit atomicity in XIII)
+- IX. Observability: errors MUST NOT be silently swallowed (root base)
+- XV. Code as Documentation → Code Clarity and Language: now root-derived;
+  comments MUST NOT restate what the code does; dead branches and
+  commented-out code MUST NOT be committed; applies to the whole repository
+- XXII. Async State Correctness: superseded or concurrent requests MUST be
+  cancelled or ignored so stale responses cannot overwrite newer state
+  (frontend base)
 
-Added principles: none.
-Removed principles: none.
+Added principles:
+- XXIV. Proportional Design (root base; carries the former Quality Standards
+  Defensive Programming and Maintainability rules of this project)
+- XXV. Verification Integrity (root base)
+- XXVI. Client Trust Boundary (frontend base), instantiated for the Keycloak
+  theme: `?no_esc` only on `kcSanitize(...)` output, `postMessage`,
+  `navigateTo`, browser storage, and URL parameters
+
 Added sections: none.
-Removed sections: none.
+Removed sections:
+- Quality Standards / Defensive Programming → folded into XXIV
+- Quality Standards / Maintainability → folded into XXIV
 
 Modified sections:
-- Runtime & Delivery Constraints / Keycloak version: the reference image is
-  now `quay.io/keycloak/keycloak:26.7.3`, as pinned in `Dockerfile` and
-  `docker-compose.yml` (was 26.2.0); records the release packaging image
-  `bitnamilegacy/keycloak:26.3.2-debian-12-r0`
-- Development Workflow step 1: "Start from a product spec" → "Establish the
-  origin", covering both XI paths
-- Governance / Compliance: reviewers check either origin section
-- Governance / Transition: refers to the current version, not 2.0.0
+- Quality Standards / Testing: scope now covers state, adapters, and
+  interaction logic (frontend base); behavior-only and anti-coverage rules
+  point to XXV; the theme exception and its compensating control are kept
+- Quality Standards / Performance: stable keys for dynamic lists and cleanup
+  of listeners, timers, and observers (frontend base), adapted to the
+  page-lifetime root Vue app
+- Development Workflow step 8: the installed `vtex-cx-review` extension runs
+  after convergence
+- Governance / Applicability: lists which principles bind the theme, the
+  SPI, or both, including XV and XXIV–XXVI
 
 Explicit exceptions to base articles (unchanged, each justified in its article):
 - XVI Type Safety: TypeScript not required while Principle I forbids a build step
 - XVIII Naming Conventions: in-DOM Vue components are kebab-case
 - XIX Component Architecture: `.ftl` templates cannot be grouped in folders
 - IV / XX: email HTML uses inline literal styles instead of tokens and classes
-- Quality Standards / Testing: no unit tests required for theme JavaScript;
-  manual verification in the running container is the compensating control
+- Quality Standards / Testing: no automated tests required for theme
+  JavaScript; manual verification in the running container is the
+  compensating control
 - XIV: Keep a Changelog is scoped to public libraries; this repo is a deployable
 
 Templates:
-- .specify/presets/vtex-cx-engineering/templates/spec-template.md ✅ provides
-  both XI opening sections ("Inheritance from Product Spec" and "Origin
-  Without Product Spec"). The preset directory is not committed yet; commit
-  it with this change so `/speckit-specify` resolves it. This resolves the
-  2.0.0 pending note on `.specify/templates/spec-template.md`.
+- .specify/presets/vtex-cx-engineering/ ✅ reinstalled from release 1.2.0
+  (`specify preset update`). The release asset still declares preset version
+  1.1.0 and its content matches the committed copy; only line endings
+  changed (CRLF → LF). Both XI opening sections remain in the spec template.
+- .specify/extensions/vtex-cx-review/ ✅ new (v0.1.0): an optional
+  `after_converge` hook runs `/speckit-vtex-cx-review-run`, which audits the
+  diff against this constitution and the core and frontend lenses.
 - .specify/templates/plan-template.md ✅ no change (the preset appends its
   additions; Constitution Check is generic)
 - .specify/templates/tasks-template.md ✅ no change
 
 History: 1.0.0 → 2.0.0 (2026-10-01) adopted the root and frontend bases as
 Principles VII–XXIII and Quality Standards, with the exceptions above.
+2.0.0 → 2.1.0 (2026-10-28) added the "Origin Without Product Spec" path to XI
+and scoped XII to derived specs.
 
 Follow-up TODOs (current state that does not yet comply):
 - TODO(PR_CI): no workflow runs on pull requests; VII requires a green CI run.
   Minimum gate: `sh ./mvnw clean package` in `keycloak-user-migration/`.
 - TODO(BRANCH_PROTECTION): `master` protection (≥1 approval, required checks,
   direct pushes blocked) could not be verified from the local checkout.
-- TODO(CONSOLE_PII): `themes/ilhasoft/login/template.ftl` writes the autofilled
-  username input value to the browser console with `console.log` (IX).
-- TODO(SPI_LOG_PII): `UserModelFactory` (INFO) and `LegacyProvider` (WARN) log
-  the username, a personal identifier (IX). Changing them needs a spec (V).
+- TODO(CONSOLE_PII): audit client-side logging for personal data (IX, XXVI).
+- TODO(DEBUG_CONSOLE_LOG): the `Vue.use` shim in `login/template.ftl` logs a
+  debug message with `console.log` on every page load (IX).
+- TODO(DEAD_CODE): `login/template.ftl` keeps commented-out code, including a
+  Vue 2 CDN `<script>` and a commented-out block inside an event listener (XV).
+- TODO(NO_ESC_SANITIZE): audit unescaped output in the theme templates against
+  the Client Trust Boundary principle (XXVI).
+- TODO(EMAIL_IN_URL): review how prefilled user data is passed between pages
+  (X, XXVI). Any change to a public contract needs a versioned change agreed
+  with the Connect app.
+- TODO(SPI_LOG_PII): audit server-side provider logging for personal data (IX).
+  Changing the SPI needs a spec (V).
 - TODO(UNUSED_ASSETS): `login/resources/vue/vue.js` and
   `login/resources/vue/unnnic.umd.js` are not referenced; only the `.min.js`
   builds are loaded (Quality Standards / Performance).
@@ -72,8 +104,7 @@ Follow-up TODOs (current state that does not yet comply):
 - TODO(CROWDIN_COMMITS): Crowdin pull requests commit as "New Crowdin
   translations by GitHub Action", which does not follow XIII.
 - TODO(DEP_SCAN): no vulnerability check runs for Maven dependencies or vendored
-  JavaScript (`common/resources` pins AngularJS 1.6.6 and jQuery 3.2.1), and the
-  vendored Vue and Unnnic bundles have no recorded upstream version (VIII).
+  JavaScript, and some vendored bundles have no recorded upstream version (VIII).
 - TODO(FOCUS_AUDIT): `login/resources/css/login.css` sets `outline: none` in
   three rules; confirm each has a visible focus replacement (Accessibility).
 - TODO(THEME_TESTS): decide whether a dev-only JavaScript test runner is
@@ -81,8 +112,10 @@ Follow-up TODOs (current state that does not yet comply):
 - TODO(TEMPLATE_SIZE): `login/template.ftl` is 503 lines, above the XVII limit.
 
 Provenance:
-- Source: weni-ai/vtex-cx-engineering-constitutions (main @ 74ce306cb760341d63be6836c29e3a440b696565)
-- Previous sync: a516a7c0c25a24486f965c2875d47c62d27c637c
+- Source: weni-ai/vtex-cx-engineering-constitutions (release 1.2.0 @
+  6db621b5e476cb91aa6b45bc0b47bdeb86f6d8ec; base files are identical on
+  main @ 963ed7ac184e14c1115de12bb4c5861bc347bbf5)
+- Previous sync: 74ce306cb760341d63be6836c29e3a440b696565
 - Bases: base-constitution.md, frontend/base-constitution.md
 - Domains: frontend
 - Project layer: this repository (Keycloak 26 theme `ilhasoft` + vendored
@@ -186,15 +219,20 @@ unmergeable and couples a styling change to authentication storage behavior.
 
 ### VI. Bounded Scope
 
-Each spec MUST cover one bounded change. Reverse-engineering or refactoring the whole
-theme as a side effect of a scoped change is prohibited. Files outside the stated scope
-MUST NOT be edited opportunistically. Code that predates a rule in this constitution is
-brought into compliance when it falls inside a change's scope, not by sweeping edits.
-Secrets are governed by Principle VIII.
+Each spec MUST cover one bounded change, and a change MUST be limited to the context it
+was asked to address. Reverse-engineering or refactoring the whole theme as a side effect
+of a scoped change is prohibited. Refactoring, renaming, reformatting, or behavior
+adjustments outside that context MUST NOT ride along; each belongs to its own change.
+Files outside the stated scope MUST NOT be edited opportunistically. Code that predates a
+rule in this constitution is brought into compliance when it falls inside a change's
+scope, not by sweeping edits. This principle governs the scope of a change as a whole;
+Principle XIII governs how it is divided into atomic commits, so a change that stays in
+scope MAY span several commits. Secrets are governed by Principle VIII.
 
 **Rationale:** This is a shared authentication surface with no automated UI test suite,
 so blast radius is controlled by review, and review only works when the diff is small
-enough to read.
+enough to read. An unrelated edit hidden in a fix turns a revert into a choice between
+losing the fix and keeping a regression.
 
 ### VII. Version Control and Review
 
@@ -241,9 +279,17 @@ a missing Unnnic component. Errors MUST be traceable across components: SPI fail
 MUST carry identifiers that correlate them with the Keycloak event that triggered them,
 without using personal data as the identifier.
 
+Errors MUST NOT be silently swallowed. A caught failure MUST either be handled
+explicitly as part of expected control flow or recorded with structured context: in the
+SPI, through the Keycloak logger or by rethrowing so Keycloak records it; in theme
+JavaScript, through a `console.warn` or `console.error` that carries no user data, as the
+Unnnic registration fallback does. An empty `catch` block or a `.catch(() => {})` MUST
+NOT be merged.
+
 **Rationale:** Structured, privacy-safe telemetry makes authentication incidents
 diagnosable without turning logs and browser consoles into a new source of personal
-data exposure.
+data exposure. Forbidding silent catch-all handlers keeps a failing sign-in from
+disappearing without a trace.
 
 ### X. Versioned Contracts
 
@@ -357,18 +403,27 @@ user-facing change under Added, Changed, Deprecated, Removed, Fixed, or Security
 operational, not cosmetic. SemVer gives the manifests repository a predictable upgrade
 order.
 
-### XV. Code as Documentation
+### XV. Code Clarity and Language
 
-All code — identifiers, comments, and documentation in `.ftl`, JavaScript, CSS, and
-Java — MUST be written in English. Domain terms or acronyms that only have meaning in
-the original language MAY remain untranslated. Message bundle values are translations,
-not code. Code MUST prioritize readability over brevity. Every non-trivial decision
-MUST be documented with a comment explaining the "why", not the "what"; in templates
-these SHOULD be FreeMarker comments (`<#-- -->`) so they do not ship in rendered HTML.
+All code, identifiers, comments, and technical documentation — in `.ftl`, JavaScript,
+CSS, Java, and workflow files — MUST be written in English. Domain terms or acronyms
+that only have meaning in the original language MAY remain untranslated. Message bundle
+values are translations, not code. Code MUST prioritize clarity over brevity or
+cleverness so that what happens is evident where it is written.
 
-**Rationale:** A globally readable codebase enables cross-team collaboration. Comments
-that explain reasoning stop future changes from breaking invariants they cannot see,
-such as the Vue 2 compatibility shim in `login/template.ftl`.
+Comments MUST explain why a non-obvious decision was made — the constraint, trade-off,
+or Keycloak or browser quirk behind it — and MUST NOT restate what the code already
+expresses; code that needs a comment to explain what it does SHOULD be rewritten to say
+it directly. In templates these comments SHOULD be FreeMarker comments (`<#-- -->`) so
+they do not ship in rendered HTML. Dead branches and commented-out code, including
+commented-out `<script>` tags and JavaScript blocks inside `.ftl` files, MUST NOT be
+committed.
+
+**Rationale:** A shared language and self-explanatory code let any engineer read and
+review this theme without hidden context. Comments that capture reasoning stop future
+changes from breaking invariants they cannot see, such as the Vue 2 compatibility shim
+in `login/template.ftl`; narrative comments and dead code drift out of sync and mislead
+the next reader.
 
 ### XVI. Type Safety
 
@@ -469,11 +524,13 @@ controls MUST be disabled while a submission is in flight, using the existing
 `submitting` mechanism (`@submit="submitting = true"` with `:disabled="submitting || …"`).
 Errors returned by Keycloak (`message`, `messagesPerField`) MUST be rendered to the
 user; failures MUST NOT be silent. Contradictory states, such as loading and error at
-once, MUST be prevented. Optimistic updates MUST be rolled back on failure.
+once, MUST be prevented. Superseded or concurrent client-side requests, for example one
+fired per keystroke while a user types, MUST be cancelled or ignored so a stale response
+cannot overwrite newer state. Optimistic updates MUST be rolled back on failure.
 
 **Rationale:** A double-submitted login or OTP form can lock an account or burn a
 one-time code. Users must always know whether their sign-in is in progress, failed, or
-done.
+done, and an out-of-order reply must never replace what they currently see.
 
 ### XXIII. API Integration and Data Boundaries
 
@@ -493,27 +550,127 @@ keep its naming.
 by inspection. Normalizing at the edge keeps the rest of the theme consistent when an
 external contract changes.
 
+### XXIV. Proportional Design
+
+Every change MUST use the simplest design that satisfies its spec within the structure
+this repository already has: Keycloak theme overrides (Principle I) and the vendored SPI
+(Principle V). Abstractions, indirection layers, extension points, configuration flags,
+or new `theme.properties` keys MUST NOT be introduced for hypothetical future needs when
+only one concrete use exists. Abstractions SHOULD only be created for a pattern with
+several uses.
+
+Every decision encoded in code or configuration — a business rule, a shared default, an
+environment value — MUST have a single source of truth. The Keycloak image pin is one
+such decision and is governed by Runtime & Delivery Constraints. In `login/template.ftl`
+the username validity rule appears in both `canLogin` and `canSubmitUsername`, and the
+password rules in both `watch` and `mounted`; new rules MUST NOT repeat that pattern, and
+changes touching those rules SHOULD consolidate them. Incidental duplication of utility
+code MAY remain local when extracting it would create unnecessary coupling.
+
+Root causes MUST be fixed rather than masked with workarounds. Defensive guards SHOULD
+only be added when the invalid state is realistically reachable, and SHOULD NOT repeat an
+invariant already enforced upstream by Keycloak or the FreeMarker model. Guards MUST
+follow the patterns already in the surrounding code: FreeMarker defaults (`!''`, `??`)
+where Keycloak can legitimately omit a value, and early returns in JavaScript as in
+`bindAutofillReconciliation` (`if (!component || !component.$el) return;`).
+
+**Rationale:** Speculative abstractions, pass-through wrappers, and redundant guards add
+cost to every future login change without solving a problem today. A rule written twice
+is eventually changed once, and premature abstraction creates coupling worse than the
+duplication it removes. Guards that match local patterns read as intentional.
+
+### XXV. Verification Integrity
+
+Automated checks and tests MUST verify real behavior and MUST fail when the behavior,
+contract, or guard they cover regresses. A test MUST NOT mock, stub, or bypass the
+subject, permission, filter, or boundary contract it claims to prove: an SPI test of
+`LegacyProvider` may mock the REST client, but a test of `RestUserService` MUST exercise
+its real request and response mapping against a stubbed HTTP boundary.
+
+Tests that run on every change, including `sh ./mvnw clean package`, MUST be
+deterministic and hermetic: the legacy user API and any other network service MUST be
+stubbed or isolated at the boundary, never called live. Suites that intentionally reach
+real dependencies (integration, end-to-end, contract) MAY do so only when labeled as
+such, run in a stage separate from the per-change build, and never target production
+Keycloak realms or the production legacy API. Failing tests, checks, or lint rules MUST
+NOT be silenced or skipped, for example with `-DskipTests`, `maven.test.skip=true`, or
+`@Disabled`, without an explicit justification recorded in the spec.
+
+The manual container verification required for theme changes (Quality Standards /
+Testing) MUST exercise the real flow in the Docker Compose runtime and MUST NOT be
+replaced by a check of the edited file alone.
+
+**Rationale:** A green build that mocks away the mechanism under test, passes through
+regressions, or skips its tests is false confidence on an identity provider. Hermetic
+per-change tests keep the release build reproducible and independent of the legacy
+service's availability.
+
+### XXVI. Client Trust Boundary
+
+The browser runs outside this organization's control. Client-side checks in the theme —
+`canLogin`, `canRegister`, `canUpdatePassword`, the `passwordRules` hints, `:disabled`
+bindings, and hidden controls — are user-experience affordances only. Authentication,
+authorization, and password policy MUST be enforced by Keycloak (realm settings,
+password policy, required actions, the SPI); a rule added client-side MUST have its
+server-side counterpart in Keycloak, or it MUST be stated in the spec as UX only.
+Unauthorized data MUST NOT be sent to the page to be hidden or filtered in the browser.
+Server secrets and private credentials MUST NOT appear in `.ftl` output, `resources/`,
+or `theme.properties`.
+
+Untrusted or external values MUST NOT reach raw HTML rendering sinks or dynamic code
+evaluation without strict sanitization. In FreeMarker, `?no_esc` is the raw sink: it
+MUST only be applied to the output of `kcSanitize(...)`, as in
+`${kcSanitize(message.summary)?no_esc}`, including for message-bundle HTML whose
+arguments carry usernames, realm names, links, or other model values. In Vue, `v-html`
+MUST NOT render untrusted values, and values MUST NOT be interpolated into
+`eval`, `new Function`, or inline event handler strings. `javascript:` and `data:` URLs
+MUST NOT be produced from external values.
+
+Navigation and messaging MUST be constrained. `navigateTo` and any other client-side
+navigation MUST only receive URLs generated by Keycloak (`${url.*}`, `p.loginUrl`); the
+theme MUST NOT navigate to `redirect_uri` or any other caller-supplied URL, because
+Keycloak validates redirect targets against each client's allowed redirect URIs. Messages
+posted to `window.top` with target origin `'*'` MUST NOT carry tokens or personal data;
+the current `connect:<event>:<json>` payload carries only `pathname` and event data. Any
+`message` event listener added to the theme MUST validate `event.origin` against an
+explicit allowlist before acting.
+
+Tokens and personal data MUST NOT be exposed in URLs, browser storage, or console output.
+`localStorage` is approved only for non-sensitive preferences such as
+`haveLanguagePreference`. New URL parameters read by the theme MUST NOT carry personal
+data; follow-ups on existing parameters are tracked in the Sync Impact Report.
+
+**Rationale:** Anything rendered on the login page can be inspected and tampered with by
+the user or an injected script, and an injection on the sign-in page captures
+credentials for every product that trusts this identity provider. Keeping enforcement in
+Keycloak, sanitizing every raw sink, and restricting navigation and cross-window
+messages prevent XSS, credential leakage, and open redirects.
+
 ## Quality Standards
 
 ### Testing
 
-Business logic MUST be covered by tests that verify behavior and outcomes, not
-implementation details. Tests MUST NOT be added only to raise coverage, and a test that
-would still pass after a regression MUST be fixed or removed.
+Code with business or interaction logic — components, state, adapters, and the SPI —
+MUST be covered by tests that verify user-observable behavior and outcomes, not internal
+implementation details. Tests are also bound by Principle XXV: they MUST NOT be added only
+to raise coverage, and a test that would still pass after a regression MUST be fixed or
+removed.
 
 - **SPI**: JUnit tests live in `keycloak-user-migration/src/test/java/`, mirroring the
   package of the code under test (the Maven equivalent of colocated tests), and MUST
   pass in `sh ./mvnw clean package`.
-- **Theme — explicit exception**: unit tests are not required for theme JavaScript.
-  Most of it is inline in `.ftl` files, interleaved with FreeMarker directives, and
-  only exists after Keycloak renders it; the repository has no JavaScript toolchain by
+- **Theme — explicit exception**: automated tests are not required for theme
+  JavaScript, including the root Vue app's state and the URL-parameter adapter. Most
+  of it is inline in `.ftl` files, interleaved with FreeMarker directives, and only
+  exists after Keycloak renders it; the repository has no JavaScript toolchain by
   design (Principle I). The compensating control is mandatory: each spec MUST list the
-  screens and flows to exercise, and the change MUST be verified against them in the
+  screens and flows to exercise, including their loading and error states, keyboard
+  access, and accessible names, and the change MUST be verified against them in the
   Docker Compose runtime (Development Workflow step 5).
 
-**Rationale:** Behavior-focused tests survive refactors. Where unit tests cannot run,
-an explicit, spec-defined manual check is the only thing that keeps a regression off
-the login screen.
+**Rationale:** Behavior-focused tests survive refactors and prove what the user
+experiences. Where automated tests cannot run, an explicit, spec-defined manual check
+is the only thing that keeps a regression off the login screen.
 
 ### Accessibility
 
@@ -531,37 +688,22 @@ a locked door, and accessibility is a legal requirement in many jurisdictions.
 ### Performance
 
 Unused dependencies and assets MUST be removed. Heavy computations on frequent events
-(`input`, `scroll`, `resize`, `animationstart`) MUST be memoized or debounced. Images
-and fonts MUST be optimized; icons SHOULD be SVG, as in `login/resources/img/login/`.
-The size impact of a new vendored library or asset SHOULD be stated in the spec before
-it is added, because every login page already loads `vue/unnnic.css` and
-`vue/unnnic.umd.min.js`. Above-the-fold content SHOULD load first.
+(`input`, `scroll`, `resize`, `animationstart`) MUST be memoized or debounced. Lists
+rendered client-side with `v-for` MUST be keyed by a stable domain identifier (a
+language tag, a provider alias), not the array index, and a list that can grow with data
+MUST be paginated or capped. Listeners, timers, `requestAnimationFrame` loops, and
+observers MUST be bounded or cleaned up: a component that can unmount MUST remove what it
+registered in `unmounted`, and the root Vue app, which lives until the next full-page
+Keycloak navigation, MUST NOT register work that keeps running after it is no longer
+needed (as the bounded `framesRemaining` retry in `bindAutofillReconciliation` shows).
+Images and fonts MUST be optimized; icons SHOULD be SVG, as in
+`login/resources/img/login/`. The size impact of a new vendored library or asset SHOULD
+be stated in the spec before it is added, because every login page already loads
+`vue/unnnic.css` and `vue/unnnic.umd.min.js`. Above-the-fold content SHOULD load first.
 
 **Rationale:** The login page is the first load for every session, often on mobile
-networks. Each extra kilobyte delays every user's access to the product.
-
-### Defensive Programming
-
-Defensive guards SHOULD only be added when the invalid state is realistically
-reachable. Root causes MUST be fixed rather than masked. Guards MUST follow the
-patterns already in the surrounding code: FreeMarker defaults (`!''`, `??`) where
-Keycloak can legitimately omit a value, and early returns in JavaScript as in
-`bindAutofillReconciliation` (`if (!component || !component.$el) return;`).
-
-**Rationale:** Unneeded guards hide real logic and real bugs. Guards that match local
-patterns read as intentional.
-
-### Maintainability
-
-Business rules MUST NOT be duplicated; each MUST have one source of truth. In
-`login/template.ftl` the username validity rule appears in both `canLogin` and
-`canSubmitUsername`, and the password rules in both `watch` and `mounted`; new rules
-MUST NOT repeat that pattern, and changes touching those rules SHOULD consolidate them.
-Local duplication of utility code MAY remain when extraction would create unnecessary
-coupling. Abstractions SHOULD only be created for a pattern with several uses.
-
-**Rationale:** A rule written twice is eventually changed once. Premature abstraction
-creates coupling worse than the duplication it removes.
+networks. Each extra kilobyte, and each listener left running, delays or degrades every
+user's access to the product.
 
 ## Runtime & Delivery Constraints
 
@@ -605,7 +747,9 @@ creates coupling worse than the duplication it removes.
    one pull request into `master` with a green CI run and at least one approval
    (Principle VII).
 8. **Review gate.** A change is reviewable only if it states which principle governs it
-   and, when it diverges, why. Diffs touching unrelated files are sent back.
+   and, when it diverges, why. Diffs touching unrelated files are sent back. After
+   convergence, the `vtex-cx-review` extension (`/speckit-vtex-cx-review-run`) SHOULD be
+   run so its remediation tasks are resolved before the pull request is opened.
 
 ## Governance
 
@@ -619,9 +763,10 @@ corrected. Plans MUST pass the Constitution Check against the current version, a
   project layer (`weni-ai/vtex-cx-engineering-constitutions`, see provenance in the Sync
   Impact Report). When the bases change, this file is re-synced with a new Sync Impact
   Report.
-- **Applicability**: Principles XV–XXIII and Quality Standards apply to theme code under
-  `themes/ilhasoft/`. The vendored SPI is governed by Principle V, the engineering
-  principles VII–XIV, and the SPI rules in Quality Standards / Testing.
+- **Applicability**: the root-derived engineering principles VI–XV, XXIV, and XXV apply
+  to the whole repository. Principles I–IV, XVI–XXIII, XXVI, and Quality Standards apply
+  to theme code under `themes/ilhasoft/`. The vendored SPI is additionally governed by
+  Principle V and the SPI rules in Quality Standards / Testing.
 - **Amendments** MUST be made by updating this file with an accompanying Sync Impact
   Report, and MUST be reviewed like any other change.
 - **Versioning** follows semantic versioning: MAJOR for removing or redefining a principle
@@ -643,4 +788,4 @@ corrected. Plans MUST pass the Constitution Check against the current version, a
   assumption it applies. Base-derived rules apply by default and are adapted to this
   repository, or excepted with justification, never silently dropped.
 
-**Version**: 2.1.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-10-28
+**Version**: 2.2.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-12-01
