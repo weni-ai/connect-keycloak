@@ -7,6 +7,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: github-spec-kit
   source: preset:vtex-cx-engineering
+  version: 1.1.0
 ---
 
 # Speckit Specify Skill

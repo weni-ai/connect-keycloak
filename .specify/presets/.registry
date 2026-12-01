@@ -4,7 +4,7 @@
     "vtex-cx-engineering": {
       "version": "1.1.0",
       "source": "local",
-      "manifest_hash": "sha256:9ae42d0b075d3881ef55a27d4e6cfa8bd25076bb5a47177c67964fda1fb46faa",
+      "manifest_hash": "sha256:77f9720641ab299e5260157eb1834521de31f167a5783aae959b24983066b193",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -17,7 +17,7 @@
           "speckit-specify"
         ]
       },
-      "installed_at": "2026-10-28T18:16:16.918278+00:00"
+      "installed_at": "2026-12-01T19:09:40.112380+00:00"
     }
   }
 }
